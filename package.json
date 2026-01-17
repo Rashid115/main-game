@@ -1,0 +1,17 @@
+{
+  "name": "afadz-main-game",
+  "version": "1.0.0",
+  "description": "A **classic 8-ball pool game** built using **HTML5, JavaScript, and CSS**. Play solo, challenge an AI opponent, or compete with a friend in this realistic and interactive billiards experience.",
+  "main": "crazygames-sdk-v2.js",
+  "scripts": {
+    "start": "live-server --port=8080 --open=/index.html",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "live-server": "^1.2.2"
+  }
+}

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Remote PvP Test - 8 Ball Pool</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            color: white;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .controls {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            background: #45a049;
+        }
+
+        button:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #gameContainer {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        #gameContainer iframe {
+            display: block;
+            width: 100%;
+            height: 800px;
+            border: none;
+        }
+
+        .status {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🎱 8 Ball Pool - Remote PvP Test</h1>
+
+        <div class="controls">
+            <h2>Match Configuration</h2>
+
+            <div class="form-group">
+                <label>Player 1 Name:</label>
+                <input type="text" id="player1Name" value="Alice" placeholder="Enter Player 1 name">
+            </div>
+
+            <div class="form-group">
+                <label>Player 2 Name:</label>
+                <input type="text" id="player2Name" value="Bob" placeholder="Enter Player 2 name">
+            </div>
+
+            <div class="form-group checkbox-group">
+                <input type="checkbox" id="autoStart" checked>
+                <label for="autoStart">Auto-start game (skip menu)</label>
+            </div>
+
+            <button onclick="startMatch()" id="startBtn">🎮 Start Match</button>
+
+            <div class="status" id="status">
+                Ready to start...
+            </div>
+        </div>
+
+        <div id="gameContainer"></div>
+    </div>
+
+    <script>
+        let matchCount = 0;
+
+        function updateStatus(message, color = 'white') {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.style.color = color;
+        }
+
+        function startMatch() {
+            matchCount++;
+            const player1 = document.getElementById('player1Name').value || 'Player 1';
+            const player2 = document.getElementById('player2Name').value || 'Player 2';
+            const autoStart = document.getElementById('autoStart').checked;
+
+            updateStatus('Configuring match...', 'yellow');
+
+            // Configure RemotePvP BEFORE loading the game
+            window.initRemotePvP({
+                autoStart: autoStart,
+                playerNumber: 1,
+                player1Name: player1,
+                player2Name: player2,
+                matchId: `test_match_${Date.now()}`,
+                roomId: `room_${matchCount}`,
+
+                onGameReady: function () {
+                    console.log('✅ Game loaded and ready!');
+                    updateStatus('Game loaded! Playing...', 'lime');
+                },
+
+                onGameStart: function () {
+                    console.log('🎮 Match started!');
+                    updateStatus(`Match started: ${player1} vs ${player2}`, 'cyan');
+                },
+
+                onGameEnd: function (result) {
+                    console.log('🏆 Game ended:', result);
+
+                    const winner = result.winner === 'p1' ? player1 : player2;
+                    const loser = result.winner === 'p1' ? player2 : player1;
+
+                    updateStatus(`🎉 ${winner} wins! Better luck next time, ${loser}!`, 'gold');
+
+                    // Show result dialog
+                    setTimeout(() => {
+                        if (confirm(`${winner} wins!\\n\\nPlay again?`)) {
+                            startMatch();
+                        } else {
+                            document.getElementById('gameContainer').innerHTML = '';
+                            updateStatus('Match ended. Click "Start Match" to play again.', 'white');
+                            document.getElementById('startBtn').disabled = false;
+                        }
+                    }, 1000);
+                },
+
+                onTurnChange: function (player) {
+                    console.log(`↻ Turn changed to player: ${player}`);
+                    const playerName = player === 'p1' ? player1 : player2;
+                    updateStatus(`${playerName}'s turn`, 'lightblue');
+                }
+            });
+
+            // Load game
+            updateStatus('Loading game...', 'yellow');
+            document.getElementById('gameContainer').innerHTML =
+                '<iframe src="index.html"></iframe>';
+
+            // Disable start button while playing
+            document.getElementById('startBtn').disabled = true;
+
+            console.log('🎯 Match configuration:', window.RemotePvPConfig);
+        }
+
+        // Log configuration status on load
+        console.log('Remote PvP Test Page Loaded');
+        console.log('Configuration available:', typeof window.initRemotePvP !== 'undefined' ? '✅' : '❌');
+    </script>
+</body>
+
+</html>
